@@ -1,0 +1,15 @@
+{
+  "name": "webhook-inspector",
+  "version": "1.0.0",
+  "description": "",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev": "pnpm -r dev",
+    "build": "pnpm -r build"
+  },
+  "packageManager": "pnpm@10.20.0"
+}
