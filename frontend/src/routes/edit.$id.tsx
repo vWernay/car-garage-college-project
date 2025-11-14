@@ -16,6 +16,7 @@ import { useEffect, useState } from "react"
 import { Field } from "@/components/ui/field"
 import { toaster } from "@/components/ui/toaster"
 import { useCar, useUpdateCar } from "@/http/use-cars"
+import type { Car } from "@/types"
 
 export const Route = createFileRoute("/edit/$id")({
 	component: EditCar,
