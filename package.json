@@ -1,16 +1,15 @@
 {
-  "name": "webhook-inspector",
+  "name": "car-garage",
   "version": "1.0.0",
-  "description": "",
+  "description": "Sistema de Gerenciamento de Garagem - Projeto Educacional",
   "private": true,
   "workspaces": [
-    "api",
-    "web"
+    "backend",
+    "frontend"
   ],
   "scripts": {
     "dev": "pnpm -r dev",
-    "build": "pnpm -r build",
-    "start": "pnpm -r start"
+    "build": "pnpm -r build"
   },
   "packageManager": "pnpm@10.22.0"
 }
