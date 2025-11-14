@@ -7,71 +7,51 @@ import {
 	Input,
 	Portal,
 	Select,
+	Spinner,
 	Stack,
+	Text,
 } from "@chakra-ui/react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Field } from "@/components/ui/field"
 import { toaster } from "@/components/ui/toaster"
-import type { Car } from "@/types"
+import { useCar, useUpdateCar } from "@/http/use-cars"
 
 export const Route = createFileRoute("/edit/$id")({
 	component: EditCar,
 })
 
-const mockCars: Car[] = [
-	{
-		id: 1,
-		model: "Golf GTI",
-		manufacturer: "Volkswagen",
-		year: 2020,
-		price: 180000,
-		status: "selling",
-		description: "2.0 TSI, DSG, 230cv",
-		imageUrl:
-			"https://images.unsplash.com/flagged/photo-1571380513450-edea6ae8344a?w=800&q=80",
-	},
-	{
-		id: 2,
-		model: "Civic Si",
-		manufacturer: "Honda",
-		year: 2019,
-		price: 165000,
-		status: "sold",
-		description: "1.5 turbo, 208cv",
-		imageUrl:
-			"https://images.unsplash.com/photo-1654870645973-afeed2419337?w=800&q=80",
-	},
-	{
-		id: 3,
-		model: "RS 6",
-		manufacturer: "Audi",
-		year: 2013,
-		price: 350000,
-		status: "selling",
-		description: "V8 4.0, 560cv",
-		imageUrl:
-			"https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80",
-	},
-]
-
 function EditCar() {
 	const { id } = Route.useParams()
 	const navigate = useNavigate()
-
-	const car = mockCars.find((c) => c.id === Number(id))
+	const { car, loading: loadingCar } = useCar(id)
+	const { updateCar, loading: updating } = useUpdateCar()
 
 	const [formData, setFormData] = useState({
-		model: car?.model || "",
-		manufacturer: car?.manufacturer || "",
-		year: car?.year.toString() || "",
-		price: car?.price.toString() || "",
-		status: (car?.status || "selling") as Car["status"],
-		description: car?.description || "",
-		imageUrl: car?.imageUrl || "",
+		model: "",
+		manufacturer: "",
+		year: "",
+		price: "",
+		status: "selling" as "selling" | "sold",
+		description: "",
+		imageUrl: "",
 	})
 
-	function handleSubmit(e: React.FormEvent) {
+	useEffect(() => {
+		if (car) {
+			setFormData({
+				model: car.model,
+				manufacturer: car.manufacturer,
+				year: car.year.toString(),
+				price: car.price.toString(),
+				status: car.status,
+				description: car.description || "",
+				imageUrl: car.imageUrl || "",
+			})
+		}
+	}, [car])
+
+	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
 
 		if (
@@ -88,13 +68,41 @@ function EditCar() {
 			return
 		}
 
-		toaster.create({
-			title: "Carro atualizado com sucesso!",
-			type: "success",
-			duration: 2000,
-		})
+		try {
+			await updateCar(id, {
+				model: formData.model,
+				manufacturer: formData.manufacturer,
+				year: Number(formData.year),
+				price: Number(formData.price),
+				status: formData.status,
+				description: formData.description || undefined,
+				imageUrl: formData.imageUrl || undefined,
+			})
 
-		navigate({ to: "/" })
+			toaster.create({
+				title: "Carro atualizado com sucesso!",
+				type: "success",
+				duration: 2000,
+			})
+
+			navigate({ to: "/" })
+		} catch (error) {
+			toaster.create({
+				title: "Erro ao atualizar carro",
+				description: error instanceof Error ? error.message : "Erro desconhecido",
+				type: "error",
+				duration: 3000,
+			})
+		}
+	}
+
+	if (loadingCar) {
+		return (
+			<Box p={8} textAlign="center">
+				<Spinner size="xl" color="teal.500" />
+				<Text mt={4}>Carregando dados do carro...</Text>
+			</Box>
+		)
 	}
 
 	if (!car) {
@@ -215,13 +223,14 @@ function EditCar() {
 							</Field>
 
 							<Stack direction="row" gap={3} mt={4}>
-								<Button type="submit" colorScheme="teal" flex={1}>
+								<Button type="submit" colorScheme="teal" flex={1} loading={updating}>
 									Salvar
 								</Button>
 								<Button
 									variant="outline"
 									flex={1}
 									onClick={() => navigate({ to: "/" })}
+									disabled={updating}
 								>
 									Cancelar
 								</Button>

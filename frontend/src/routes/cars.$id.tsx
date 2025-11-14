@@ -6,57 +6,30 @@ import {
 	FormatNumber,
 	Heading,
 	Image,
+	Spinner,
 	Stack,
 	Text,
 } from "@chakra-ui/react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import type { Car } from "@/types"
+import { useCar } from "@/http/use-cars"
 
 export const Route = createFileRoute("/cars/$id")({
 	component: CarDetails,
 })
 
-const mockCars: Car[] = [
-	{
-		id: 1,
-		model: "Golf GTI",
-		manufacturer: "Volkswagen",
-		year: 2020,
-		price: 180000,
-		status: "selling",
-		description: "2.0 TSI, DSG, 230cv",
-		imageUrl:
-			"https://images.unsplash.com/flagged/photo-1571380513450-edea6ae8344a?w=800&q=80",
-	},
-	{
-		id: 2,
-		model: "Civic Si",
-		manufacturer: "Honda",
-		year: 2019,
-		price: 165000,
-		status: "sold",
-		description: "1.5 turbo, 208cv",
-		imageUrl:
-			"https://images.unsplash.com/photo-1654870645973-afeed2419337?w=800&q=80",
-	},
-	{
-		id: 3,
-		model: "RS 6",
-		manufacturer: "Audi",
-		year: 2013,
-		price: 350000,
-		status: "selling",
-		description: "V8 4.0, 560cv",
-		imageUrl:
-			"https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800&q=80",
-	},
-]
-
 function CarDetails() {
 	const { id } = Route.useParams()
 	const navigate = useNavigate()
+	const { car, loading } = useCar(id)
 
-	const car = mockCars.find((c) => c.id === Number(id))
+	if (loading) {
+		return (
+			<Box p={8} textAlign="center">
+				<Spinner size="xl" color="teal.500" />
+				<Text mt={4}>Carregando dados do carro...</Text>
+			</Box>
+		)
+	}
 
 	if (!car) {
 		return (

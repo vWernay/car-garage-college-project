@@ -13,6 +13,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { Field } from "@/components/ui/field"
 import { toaster } from "@/components/ui/toaster"
+import { useCreateCar } from "@/http/use-cars"
 import type { Car } from "@/types"
 
 export const Route = createFileRoute("/add")({
@@ -21,24 +22,25 @@ export const Route = createFileRoute("/add")({
 
 function AddCar() {
 	const navigate = useNavigate()
+	const { createCar, loading } = useCreateCar()
 	const [formData, setFormData] = useState({
-		modelo: "",
-		marca: "",
-		ano: "",
-		preco: "",
-		status: "à venda" as Car["status"],
-		descricao: "",
+		model: "",
+		manufacturer: "",
+		year: "",
+		price: "",
+		status: "selling" as "selling" | "sold",
+		description: "",
 		imageUrl: "",
 	})
 
-	function handleSubmit(e: React.FormEvent) {
+	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
 
 		if (
-			!formData.modelo ||
-			!formData.marca ||
-			!formData.ano ||
-			!formData.preco
+			!formData.model ||
+			!formData.manufacturer ||
+			!formData.year ||
+			!formData.price
 		) {
 			toaster.create({
 				title: "Preencha todos os campos obrigatórios",
@@ -48,13 +50,32 @@ function AddCar() {
 			return
 		}
 
-		toaster.create({
-			title: "Carro adicionado com sucesso!",
-			type: "success",
-			duration: 2000,
-		})
+		try {
+			await createCar({
+				model: formData.model,
+				manufacturer: formData.manufacturer,
+				year: Number(formData.year),
+				price: Number(formData.price),
+				status: formData.status,
+				description: formData.description || undefined,
+				imageUrl: formData.imageUrl || undefined,
+			})
 
-		navigate({ to: "/" })
+			toaster.create({
+				title: "Carro adicionado com sucesso!",
+				type: "success",
+				duration: 2000,
+			})
+
+			navigate({ to: "/" })
+		} catch (error) {
+			toaster.create({
+				title: "Erro ao adicionar carro",
+				description: error instanceof Error ? error.message : "Erro desconhecido",
+				type: "error",
+				duration: 3000,
+			})
+		}
 	}
 
 	return (
@@ -69,19 +90,19 @@ function AddCar() {
 						<Stack gap={4}>
 							<Field label="Modelo" required>
 								<Input
-									value={formData.modelo}
+									value={formData.model}
 									onChange={(e) =>
-										setFormData({ ...formData, modelo: e.target.value })
+										setFormData({ ...formData, model: e.target.value })
 									}
 									placeholder="Ex: Golf GTI"
 								/>
 							</Field>
 
-							<Field label="Marca" required>
+							<Field label="Fabricante" required>
 								<Input
-									value={formData.marca}
+									value={formData.manufacturer}
 									onChange={(e) =>
-										setFormData({ ...formData, marca: e.target.value })
+										setFormData({ ...formData, manufacturer: e.target.value })
 									}
 									placeholder="Ex: Volkswagen"
 								/>
@@ -90,9 +111,9 @@ function AddCar() {
 							<Field label="Ano" required>
 								<Input
 									type="number"
-									value={formData.ano}
+									value={formData.year}
 									onChange={(e) =>
-										setFormData({ ...formData, ano: e.target.value })
+										setFormData({ ...formData, year: e.target.value })
 									}
 									placeholder="Ex: 2020"
 								/>
@@ -101,9 +122,9 @@ function AddCar() {
 							<Field label="Preço (R$)" required>
 								<Input
 									type="number"
-									value={formData.preco}
+									value={formData.price}
 									onChange={(e) =>
-										setFormData({ ...formData, preco: e.target.value })
+										setFormData({ ...formData, price: e.target.value })
 									}
 									placeholder="Ex: 180000"
 								/>
@@ -145,9 +166,9 @@ function AddCar() {
 
 							<Field label="Descrição">
 								<Input
-									value={formData.descricao}
+									value={formData.description}
 									onChange={(e) =>
-										setFormData({ ...formData, descricao: e.target.value })
+										setFormData({ ...formData, description: e.target.value })
 									}
 									placeholder="Ex: 2.0 TSI, DSG, 230cv"
 								/>
@@ -164,13 +185,14 @@ function AddCar() {
 							</Field>
 
 							<Stack direction="row" gap={3} mt={4}>
-								<Button type="submit" colorScheme="teal" flex={1}>
+								<Button type="submit" colorScheme="teal" flex={1} loading={loading}>
 									Salvar
 								</Button>
 								<Button
 									variant="outline"
 									flex={1}
 									onClick={() => navigate({ to: "/" })}
+									disabled={loading}
 								>
 									Cancelar
 								</Button>
